@@ -1,0 +1,369 @@
+% ============================================================
+%  深圳大学实验报告模板（SZU Experiment Report Template）
+% Project 2 · Classifier Visualization on Iris (completed report)
+% Compile with XeLaTeX on Overleaf.
+% ============================================================
+
+\documentclass[a4paper,12pt]{article}
+
+% ----------------------------
+% 中文与字体支持
+% ----------------------------
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Noto Serif CJK SC}
+
+% ----------------------------
+% 页面设置与常用宏包
+% ----------------------------
+\usepackage{geometry}
+\geometry{left=1in, right=1in, top=0.75in, bottom=0.75in}
+
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{verbatim}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue!55!black, urlcolor=blue!55!black}
+
+% Code highlighting (lecture requirement: "Highlight Your Code")
+\definecolor{codebg}{HTML}{F3F7F8}
+\definecolor{codekw}{HTML}{0B6E4F}
+\definecolor{codecom}{HTML}{6B7C82}
+\definecolor{codestr}{HTML}{B45309}
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{codekw}\bfseries,
+  commentstyle=\color{codecom}\itshape,
+  stringstyle=\color{codestr},
+  frame=single, rulecolor=\color{gray!45},
+  xleftmargin=6pt, xrightmargin=6pt,
+  breaklines=true, showstringspaces=false,
+  numbers=left, numberstyle=\tiny\color{gray!80},
+  tabsize=4, aboveskip=3pt, belowskip=3pt
+}
+
+\fancyhf{}
+\fancyhead[C]{}
+\fancyhead[R]{}
+
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+% ============================================================
+%                      文档开始
+% ============================================================
+
+\begin{document}
+
+% ============================================================
+% 封面页
+% ============================================================
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \Huge{\textbf{深 \ 圳 \ 大 \ 学 \ 实 \ 验  \ 报 \ 告}}\\[1.5cm]
+
+    {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python程序设计}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{项目名称}}
+\underline{\makebox[8cm][c]{Project 2 · Classifier Visualization on Iris}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{学 \quad \quad 院}}
+\underline{\makebox[8cm][c]{人工智能学院}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
+\underline{\makebox[8cm][c]{人工智能}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{指导教师}}
+\underline{\makebox[8cm][c]{舒婷}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
+\underline{\makebox[3cm][c]{何秉宪}}
+\hspace{0.5cm}
+\textbf{学号}
+\underline{\makebox[3cm][c]{2025681013}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{实验时间}}
+\underline{\makebox[8cm][c]{2026-12-25}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{提交时间}}
+\underline{\makebox[8cm][c]{2026-12-25}}}\\[1.5cm]
+
+    \vfill
+    \Large{\textbf{教务处制}}
+\end{titlepage}
+
+\newpage
+
+% ============================================================
+% 正文部分
+% ============================================================
+
+\section{Objectives}
+This project visualizes what fitted classifiers actually predict on the Iris
+dataset, rather than only reporting accuracy. Four goals guide the work:
+\begin{enumerate}
+    \item Compare a linear (logistic regression) and a nonlinear (random forest)
+    three-species classifier on the same two petal features, probe grid and
+    held-out validation rows (Task \#1).
+    \item Draw the $q=P(\mathrm{virginica})=0.5$ decision plane of a binary
+    logistic model in the three-feature space $(x_2,x_3,x_4)$ (Task \#2).
+    \item Show how $q$ varies continuously across that 3D space using a colored
+    lattice of synthetic probes with a fixed 0--1 scale (Task \#3).
+    \item Add explained extensions that reveal uncertainty near the plane and
+    replay saved classifier parameters over training epochs (Task \#4).
+\end{enumerate}
+
+\section{Overview}
+The supplied pipeline loads 150 flowers (3 species $\times$ 50) with four
+measurements in centimetres: $x_1$ sepal length, $x_2$ sepal width, $x_3$ petal
+length, $x_4$ petal width. A stratified 70/30 split gives 105 training and 45
+validation rows (\texttt{random\_state}=42). For the 2D comparison,
+$X=[x_3,x_4]$ is standardized with a \texttt{StandardScaler} fitted on the
+training split only; the same scaler transforms validation rows and all
+$160\times120=19{,}200$ synthetic probes covering $x_3\in[0.6,7.3]$ and
+$x_4\in[-0.1,2.8]$~cm. For the 3D views, a separate binary logistic model is
+fitted in \emph{raw centimetres} on all 100 non-setosa flowers with
+$(x_2,x_3,x_4)$ and \texttt{classes\_} $= [1,2]$. Figure~\ref{fig:overview}
+summarizes the two tracks; all figures use one palette (pastel blue / orange /
+mint for setosa / versicolor / virginica, and viridis for probability 0--1).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\linewidth]{figs/pipeline_overview.png}
+    \caption{Pipeline from Iris measurements to 2D and 3D classifier geometry.
+    Filled dots are measured flowers; pastel tiles are predicted species; the
+    viridis scale encodes model probability.}
+    \label{fig:overview}
+\end{figure}
+
+\section{Implementations}
+Fitting stays in the unmodified \texttt{main.py}; \texttt{tasks.py} only draws,
+and \texttt{extension.py} produces the Task \#4 outputs. Shared helpers
+(\texttt{\_style\_2d}, \texttt{\_style\_3d}, \texttt{\_mark\_probe\_a}) keep
+axes, units, ticks and colors identical across panels. The core drawing logic
+is shown in Listing~\ref{lst:core}: discrete \texttt{contourf} levels
+$-0.5,0.5,1.5,2.5$ map integer class IDs to flat pastel regions, and
+\texttt{contour} at $0.5,1.5$ traces their shared edges. In 3D, solving
+$w_2x_2+w_3x_3+w_4x_4+b=0$ for $x_4$ turns the logistic tie condition into a
+surface. \texttt{plot\_probability\_3d} and \texttt{draw\_frame} read
+\texttt{model.classes\_} or the saved logits explicitly, so the virginica
+column is never assumed by position alone. Every function carries a docstring
+with parameter shapes, units and the geometric meaning of its inputs.
+
+\begin{lstlisting}[caption={Excerpt from \texttt{tasks.py}: 2D regions, 3D plane and saved-state replay.},label={lst:core}]
+# Task #1: discrete class tiles + observed flowers
+levels = np.array([-0.5, 0.5, 1.5, 2.5])
+ax.contourf(xx, yy, region, levels=levels, colors=PASTEL)
+ax.contour(xx, yy, region, levels=[0.5, 1.5],
+           colors=INK, linewidths=1.3)
+ax.scatter(X[:, 0], X[:, 1],
+           c=np.asarray(POINT_COLORS)[np.asarray(y, dtype=int)], s=26)
+
+# Task #2: q = 0.5 <-> score s = 0; solve for x4 in cm
+w2, w3, w4 = model.coef_[0]
+b = model.intercept_[0]
+x4_grid = -(w2*x2_grid + w3*x3_grid + b) / w4
+ax.plot_surface(x2_grid, x3_grid, x4_grid, alpha=0.38)
+
+# Task #4: replay a saved (W, b); softmax is monotonic
+region = (grid @ state["W"] + state["b"]).argmax(1).reshape(shape)
+\end{lstlisting}
+
+\section{Results}
+\subsection{Task \#1 -- 2D classifier comparison}
+Table~\ref{tab:metrics} summarizes the held-out 45 flowers. The random forest
+corrects two of the four logistic errors; both mistakes are borderline
+versicolor/virginica flowers. Reference probe $A=(5.0,1.2)$~cm is a useful
+microscope: logistic regression predicts versicolor with
+$P=[0.013,0.847,0.140]$, while the forest predicts virginica with
+$P=[0.000,0.380,0.620]$. Figure~\ref{fig:regions} shows why: the linear model
+draws two straight oblique boundaries, whereas the forest uses axis-aligned
+step blocks that can separate small pockets of the overlapping middle region.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Model (same 105/45 split) & Validation & Errors & $P(A)$: [set, ver, vir] \\
+\midrule
+Logistic regression & 41/45 = 91.1\% & 4 & [0.013, 0.847, 0.140] \\
+Random forest (100 trees) & 43/45 = 95.6\% & 2 & [0.000, 0.380, 0.620] \\
+\bottomrule
+\end{tabular}
+\caption{Validation performance and predictions at probe $A=(5.0,1.2)$~cm.
+Columns follow \texttt{model.classes\_} = [setosa, versicolor, virginica].}
+\label{tab:metrics}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.47\linewidth}\centering
+    \includegraphics[width=\linewidth]{outputs/logistic_regions.png}
+    \\{\small (a) Logistic regression · 91.1\%}
+\end{minipage}\hfill
+\begin{minipage}{0.47\linewidth}\centering
+    \includegraphics[width=\linewidth]{outputs/forest_regions.png}
+    \\{\small (b) Random forest · 95.6\%}
+\end{minipage}
+\caption{Task \#1 decision regions. Axes: $x_3$ petal length and $x_4$ petal
+width (cm); pastel background = predicted species; filled dots = the 150
+measured flowers; dark lines = class switches. Probe $A$ is ringed.}
+\label{fig:regions}
+\end{figure}
+
+Figure~\ref{fig:prob} makes the same contrast in probability space. Both panels
+share the 0--1 viridis colorbar and the white dashed $P(\mathrm{virginica})=0.5$
+contour. The logistic surface is a smooth gradient perpendicular to its linear
+score; at $A$ it is only 0.14. The forest surface jumps between piecewise
+constant blocks, and at $A$ it reaches 0.62 -- hence the opposite verdict on
+the same flower-like probe. The forest's sharper blocks fit the training split
+better (95.6\% vs 91.1\%) but extrapolate less smoothly beyond the data cloud.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{figs/prob_virginica_compare.png}
+    \caption{Probability of virginica on the identical 19,200-probe grid:
+    (a) smooth linear logistic gradient; (b) axis-aligned random-forest blocks.
+    The two models disagree at probe $A$.}
+    \label{fig:prob}
+\end{figure}
+
+\subsection{Tasks \#2--3 -- 3D boundary and probability}
+For the binary model on all 100 non-setosa flowers,
+$\mathbf{w}=(-0.607,\,2.795,\,2.437)$ and $b=-15.980$ in raw cm. Because
+$s=w_2x_2+w_3x_3+w_4x_4+b$ is linear, $q=\sigma(s)=0.5$ is the plane
+$s=0$: at $(x_2,x_3)=(3.00,5.00)$~cm it crosses $x_4\approx1.570$~cm
+(Figure~\ref{fig:3d}a). Orange versicolor flowers lie on the low-$x_4$ side
+($s<0$, $q<0.5$) and teal virginica flowers on the high-$x_4$ side. The strong
+positive weights on $x_3$ and $x_4$ and negative weight on $x_2$ mean that
+longer, wider petals push $q$ toward 1, while wider sepals push it toward 0.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.46\linewidth}\centering
+    \includegraphics[width=\linewidth]{outputs/boundary_3d.png}
+    \\{\small (a) Task \#2 · $q=0.5$ plane}
+\end{minipage}\hfill
+\begin{minipage}{0.46\linewidth}\centering
+    \includegraphics[width=\linewidth]{outputs/probability_3d.png}
+    \\{\small (b) Task \#3 · 1815 probability probes}
+\end{minipage}
+\caption{3D geometry of the same binary logistic model. Axes are $x_2$ sepal
+width, $x_3$ petal length, $x_4$ petal width (all cm). The probability column
+for virginica is index 1 because \texttt{classes\_}$=[1,2]$; white dashed /
+hollow rings mark measured flowers.}
+\label{fig:3d}
+\end{figure}
+
+\section{Discussion and Contribution}
+\textbf{What the extensions reveal.} Extension A (Figure~\ref{fig:ext}a)
+combines the $q=0.5$ plane with the 1815 probes, answering ``where is the
+classifier uncertain?'': green--teal probes ($q\approx0.5$) cluster tightly around
+the plane, so a small measurement error near the plane can flip the species,
+whereas purple ($q\approx0$) and yellow ($q\approx1$) probes far from it are
+confident. Extension B (Figure~\ref{fig:ext}b) replays the 301 saved
+$(W,b)$ states at epochs 0, 15 and 300 via \texttt{draw\_frame}, using
+\texttt{argmax(grid @ W + b)} without retraining. At epoch 0 the linear model produces
+only two regions (26.7\% validation); by epoch 15 three regions emerge
+(68.9\%); by epoch 300 the oblique setosa/versicolor and
+versicolor/virginica boundaries resemble the fitted logistic map (91.1\%
+validation, 97.1\% training). The small train--validation gap at epoch 300
+indicates mild overfitting, and the remaining 4 misses are all in the
+versicolor--virginica overlap.
+
+\textbf{Student contribution.} I implemented all four required plotting
+functions and the optional \texttt{draw\_frame} hook in \texttt{tasks.py},
+wrote \texttt{extension.py} (both extensions plus the two composite/schematic
+illustrations), generated all eight figures, and wrote this report and the
+reproduction guide in \texttt{README.md}. The supplied \texttt{main.py},
+data and lecture PDFs were left unchanged.
+
+\textbf{Reproduction and code repository.}
+Run \texttt{python main.py --completed} then \texttt{python extension.py}
+with \texttt{requirements.txt} installed; all numbers and figures above are
+regenerated deterministically. GitHub repository (replace this placeholder
+with the URL of your pushed repository):
+\url{https://github.com/mixi4088-maker/project2-iris-classifier-visualization}.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.42\linewidth}\centering
+    \includegraphics[width=\linewidth]{outputs/extension_overlay.png}
+    \\{\small (a) Extension A · plane + probability}
+\end{minipage}\hfill
+\begin{minipage}{0.52\linewidth}\centering
+    \includegraphics[width=\linewidth]{outputs/extension_replay.png}
+    \\{\small (b) Extension B · saved-state replay + accuracy}
+\end{minipage}
+\caption{Task \#4 extensions: (a) confidence around the 3D boundary;
+(b) how decision regions and accuracy co-evolve across saved epochs.}
+\label{fig:ext}
+\end{figure}
+
+\newpage
+
+% ============================================================
+% 批阅与成绩评定页
+% ============================================================
+
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[thick]
+    ($(current page.north west)+(2cm,-3cm)$)
+    rectangle
+    ($(current page.south east)+(-2cm,3.5cm)$);
+\end{tikzpicture}
+
+\vspace{1cm}
+
+\noindent \textbf{指导教师批阅意见：}
+\vspace{6cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent \textbf{成绩评定：}
+\vspace{2cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent
+\hfill
+\textbf{指导教师签字：}\quad\quad\quad\quad\quad\\[0.5cm]
+
+\hfill
+\textbf{年}\quad\quad
+\textbf{月}\quad\quad
+\textbf{日}\quad
+
+\vspace{1cm}
+
+\noindent \textbf{备注：}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    anchor=north west,
+    inner sep=0pt,
+    text width=\dimexpr\paperwidth-4cm\relax
+  ] at ($(current page.south west)+(2cm,3.1cm)$) {
+    \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
+      \small
+      \noindent
+      \textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+      \phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+    \end{minipage}
+  };
+\end{tikzpicture}
+
+\end{document}
